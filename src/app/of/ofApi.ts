@@ -33,7 +33,12 @@ export async function getOfPerson(personId: string) {
 
 export async function updateOfPerson(
   personId: string,
-  data: { card?: string; isEnabled?: boolean; subscriptionCents?: number },
+  data: {
+    card?: string;
+    bio?: string;
+    isEnabled?: boolean;
+    subscriptionCents?: number;
+  },
 ) {
   const res = await apiFetch(`${BASE}/persons/${personId}`, {
     method: 'PUT',
@@ -66,9 +71,14 @@ export async function getOfPersons() {
   return (await res.json()) as IOfPerson[];
 }
 
-// a person is made from a character of the main bots: the name, the looks,
-// the LoRA and the voice are taken once
-export async function createOfPerson(data: { characterId: string; card?: string }) {
+// A person is made from a character of the main bots — the name, the looks,
+// the LoRA and the voice are taken once — or, a real model, from her name
+// and age alone.
+export type OfPersonCreate =
+  | { characterId: string; card?: string }
+  | { name: string; age: number; card?: string; bio?: string };
+
+export async function createOfPerson(data: OfPersonCreate) {
   const res = await apiFetch(`${BASE}/persons`, {
     method: 'POST',
     ...json(data),

@@ -30,8 +30,14 @@ export function OfPersonsPage() {
   const persons = useOfPersons();
   const create = useCreateOfPerson();
   const [characterId, setCharacterId] = useState('');
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
 
   const id = characterId.trim();
+  const realName = name.trim();
+  const realAge = Number(age);
+  const isRealValid =
+    Boolean(realName) && Number.isInteger(realAge) && realAge >= 18;
   const list = persons.data ?? [];
 
   return (
@@ -122,6 +128,55 @@ export function OfPersonsPage() {
                   create.mutate(
                     { characterId: id },
                     { onSuccess: () => setCharacterId('') },
+                  )
+                }
+              >
+                Create
+              </Button>
+            </Stack>
+            <Stack
+              direction="horizontal"
+              gap="8px"
+              style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}
+            >
+              <Field
+                label="Or a real model: name"
+                labelFor="of-new-name"
+                hint="No character behind her: no LoRA, no voice. Her bio is filled in after she is created."
+              >
+                <Input
+                  id="of-new-name"
+                  value={name}
+                  placeholder="Elena"
+                  onChange={(event) => setName(event.target.value)}
+                  style={{ width: 240 }}
+                />
+              </Field>
+              <Field label="Age" labelFor="of-new-age">
+                <Input
+                  id="of-new-age"
+                  type="number"
+                  min={18}
+                  value={age}
+                  invalid={Boolean(age) && !(realAge >= 18)}
+                  onChange={(event) => setAge(event.target.value)}
+                  style={{ width: 100 }}
+                />
+              </Field>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!isRealValid || create.isPending}
+                loading={create.isPending}
+                onClick={() =>
+                  create.mutate(
+                    { name: realName, age: realAge },
+                    {
+                      onSuccess: () => {
+                        setName('');
+                        setAge('');
+                      },
+                    },
                   )
                 }
               >

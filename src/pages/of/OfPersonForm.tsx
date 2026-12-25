@@ -40,12 +40,14 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
   const saveSeed = useSaveOfSeed(data.id);
 
   const [card, setCard] = useState(data.card);
+  const [bio, setBio] = useState(data.bio ?? '');
   const [price, setPrice] = useState(String(data.subscriptionCents / 100));
   const [seedText, setSeedText] = useState(toText(data.seed));
   const [seedError, setSeedError] = useState<string | null>(null);
 
   const isBusy = update.isPending || generate.isPending || saveSeed.isPending;
   const isCardChanged = card.trim() !== data.card;
+  const isBioChanged = bio.trim() !== (data.bio ?? '');
   const isSeedChanged = seedText !== toText(data.seed);
   const hasSeed = Boolean(data.seed);
   const priceCents = Math.round(Number(price) * 100);
@@ -121,20 +123,45 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
           />
         </Field>
 
+        <Field
+          label="Bio"
+          labelFor={`of-bio-${data.id}`}
+          hint="A real model only: what is known about her for real — her life, her body, her tastes, what she does on camera, her own messages. The seed is written from it and never contradicts it, and she has it at hand in every chat. Leave empty for an invented person."
+        >
+          <Textarea
+            id={`of-bio-${data.id}`}
+            rows={bio ? 14 : 3}
+            fullWidth
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+            placeholder="Lives in Spain, from Russia. Manages a medical clinic and studies film directing…"
+          />
+        </Field>
+
         <Stack direction="horizontal" gap="8px">
           <Button
             variant="secondary"
             size="sm"
-            disabled={!isCardChanged || isBusy}
+            disabled={(!isCardChanged && !isBioChanged) || isBusy}
             loading={update.isPending}
-            onClick={() => update.mutate({ card })}
+            onClick={() =>
+              update.mutate({
+                ...(isCardChanged && { card }),
+                ...(isBioChanged && { bio }),
+              })
+            }
           >
-            Save card
+            Save card and bio
           </Button>
           <Button
             variant="primary"
             size="sm"
-            disabled={!data.card || isCardChanged || isBusy}
+            disabled={
+              (!data.card && !data.bio) ||
+              isCardChanged ||
+              isBioChanged ||
+              isBusy
+            }
             loading={generate.isPending}
             onClick={() => generate.mutate()}
           >
@@ -182,7 +209,7 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
           <Alert
             tone="warning"
             title="No seed yet"
-            description="Save the card and generate the seed. Without a seed she cannot talk to fans."
+            description="Save the card (and the bio of a real model) and generate the seed. Without a seed she cannot talk to fans."
           />
         )}
 

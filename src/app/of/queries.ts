@@ -19,6 +19,7 @@ import {
   getOfStarter,
   getOfTotals,
   makeOfStarter,
+  type OfPersonCreate,
   remakeOfStarter,
   removeOfStarter,
   runOfObserver,
@@ -77,7 +78,12 @@ export function useUpdateOfPerson(personId: string | null) {
     personId,
     (
       id,
-      data: { card?: string; isEnabled?: boolean; subscriptionCents?: number },
+      data: {
+        card?: string;
+        bio?: string;
+        isEnabled?: boolean;
+        subscriptionCents?: number;
+      },
     ) => updateOfPerson(id, data),
     'Saved.',
     'Unable to save.',
@@ -115,8 +121,7 @@ export function useCreateOfPerson() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { characterId: string; card?: string }) =>
-      createOfPerson(input),
+    mutationFn: (input: OfPersonCreate) => createOfPerson(input),
     onSuccess: (row) => {
       queryClient.invalidateQueries({ queryKey: ofKeys.persons });
       notifySuccess(`${row.name} is created.`, `${row.name} is created.`);

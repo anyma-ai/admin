@@ -24,6 +24,8 @@ export interface IOfPerson {
   voiceId: string | null;
   subscriptionCents: number;
   card: string;
+  /** a real model: what is known about her for real; empty — invented */
+  bio: string;
   isEnabled: boolean;
   seed: IOfSeed | null;
   seededAt: string | null;
