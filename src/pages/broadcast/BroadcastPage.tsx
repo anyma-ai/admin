@@ -43,6 +43,7 @@ import {
   BROADCAST_LANGUAGE_NAMES,
   FileDir,
   MessageActionType,
+  PostButtonStyle,
 } from '@/common/types';
 import { FileUpload, SearchSelect } from '@/components/molecules';
 import { AppShell } from '@/components/templates';
@@ -56,6 +57,7 @@ type MessageActionDraft = {
   text: string;
   value: string;
   type: MessageActionType;
+  style: PostButtonStyle;
 };
 
 type ValidationErrors = {
@@ -85,6 +87,14 @@ const subscriptionOptions = [
   { label: 'Any', value: 'any' },
   { label: 'Subscribed only', value: 'subscribed' },
   { label: 'Not subscribed', value: 'unsubscribed' },
+];
+
+// The colours Telegram has for a button; "Default" is the one it draws itself.
+const actionStyleOptions = [
+  { label: 'Default', value: PostButtonStyle.Default },
+  { label: 'Blue', value: PostButtonStyle.Primary },
+  { label: 'Green', value: PostButtonStyle.Success },
+  { label: 'Red', value: PostButtonStyle.Danger },
 ];
 
 const actionTypeOptions = [
@@ -163,6 +173,7 @@ function createEmptyMessageAction(): MessageActionDraft {
     text: '',
     value: '',
     type: MessageActionType.Callback,
+    style: PostButtonStyle.Default,
   };
 }
 
@@ -598,6 +609,10 @@ export function BroadcastPage() {
             text: item.text.trim(),
             value: item.value.trim(),
             type: item.type,
+            // no colour is not sent: the button as Telegram draws it
+            ...(item.style !== PostButtonStyle.Default
+              ? { style: item.style }
+              : {}),
           }))
         : undefined,
       i18n:
@@ -1042,7 +1057,7 @@ export function BroadcastPage() {
                         key={`broadcast-action-${index}`}
                         className={s.actionEditorItem}
                       >
-                        <FormRow columns={3}>
+                        <FormRow columns={4}>
                           <Field
                             label={`Text ${index + 1}`}
                             error={errors.actionTexts?.[index]}
@@ -1109,6 +1124,30 @@ export function BroadcastPage() {
                                 )
                               }
                               invalid={Boolean(errors.actionValues?.[index])}
+                              disabled={createMutation.isPending}
+                              fullWidth
+                            />
+                          </Field>
+                          <Field
+                            label={`Colour ${index + 1}`}
+                            labelFor={`broadcast-action-style-${index}`}
+                          >
+                            <Select
+                              id={`broadcast-action-style-${index}`}
+                              value={action.style}
+                              options={actionStyleOptions}
+                              onChange={(value) =>
+                                setMessageActions((prev) =>
+                                  prev.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          style: value as PostButtonStyle,
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
                               disabled={createMutation.isPending}
                               fullWidth
                             />

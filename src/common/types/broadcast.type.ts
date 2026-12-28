@@ -1,3 +1,5 @@
+import { PostButtonStyle } from './post.type';
+
 export interface BroadcastFilters {
   lastVisitedBefore?: Date;
   lastVisitedAfter?: Date;
@@ -52,6 +54,8 @@ interface BroadcastMessage {
     text: string;
     value: string;
     type: MessageActionType;
+    /** Telegram button colour; left out: the default one. */
+    style?: PostButtonStyle;
   }[];
   i18n?: BroadcastI18n;
 }
