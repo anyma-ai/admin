@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { notifyError, notifySuccess } from '@/app/toast';
-import type { IOfChatsQuery, IOfPerson, IOfSeed } from '@/common/types';
+import type {
+  IOfChatsQuery,
+  IOfMediaUpdate,
+  IOfPackUpdate,
+  IOfPerson,
+  IOfSeed,
+  IOfSet,
+  IOfSetUpdate,
+} from '@/common/types';
 
 import {
   createOfPerson,
@@ -11,11 +19,13 @@ import {
   getOfChatPhotos,
   getOfChatPurchases,
   getOfChats,
+  getOfChatSetMedia,
   getOfMemory,
   getOfMessages,
   getOfPerson,
   getOfPersons,
   getOfScenes,
+  getOfSets,
   getOfStarter,
   getOfTotals,
   makeOfStarter,
@@ -25,7 +35,10 @@ import {
   runOfObserver,
   saveOfSeed,
   shiftOfTime,
+  updateOfMedia,
+  updateOfPack,
   updateOfPerson,
+  updateOfSet,
 } from './ofApi';
 
 const ofKeys = {
@@ -40,6 +53,7 @@ const ofKeys = {
   scenes: (id: string) => ['of', 'chat', id, 'scenes'] as const,
   photos: (id: string) => ['of', 'chat', id, 'photos'] as const,
   starter: (id: string) => ['of', 'person', id, 'starter'] as const,
+  sets: (id: string) => ['of', 'person', id, 'sets'] as const,
 };
 
 export function useOfPerson(personId: string | null) {
@@ -300,4 +314,60 @@ export function useOfChatPhotos(chatId: string | null) {
     queryFn: () => getOfChatPhotos(chatId as string),
     enabled: Boolean(chatId),
   });
+}
+
+/** The photos and packs of the content sets a chat has got. */
+export function useOfChatSetMedia(chatId: string | null) {
+  return useQuery({
+    queryKey: [...ofKeys.photos(chatId ?? ''), 'set'] as const,
+    queryFn: () => getOfChatSetMedia(chatId as string),
+    enabled: Boolean(chatId),
+  });
+}
+
+export function useOfSets(personId: string | null) {
+  return useQuery({
+    queryKey: ofKeys.sets(personId ?? ''),
+    queryFn: () => getOfSets(personId as string),
+    enabled: Boolean(personId),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * The changes of a content set: its scene, a pack, a photo. Each answers
+ * with the whole set, which replaces the one in the cache.
+ */
+export function useOfContent(personId: string | null) {
+  const queryClient = useQueryClient();
+  const put = (set: IOfSet) =>
+    queryClient.setQueryData<IOfSet[]>(ofKeys.sets(personId ?? ''), (old) =>
+      (old ?? []).map((s) => (s.id === set.id ? set : s)),
+    );
+  const options = {
+    onSuccess: (set: IOfSet) => {
+      put(set);
+      notifySuccess('Saved.', 'Saved.');
+    },
+    onError: (error: unknown) => notifyError(error, 'Unable to save.'),
+  };
+
+  return {
+    set: useMutation({
+      mutationFn: (input: { id: string; data: IOfSetUpdate }) =>
+        updateOfSet(input.id, input.data),
+      ...options,
+    }),
+    pack: useMutation({
+      mutationFn: (input: { id: string; data: IOfPackUpdate }) =>
+        updateOfPack(input.id, input.data),
+      ...options,
+    }),
+    media: useMutation({
+      mutationFn: (input: { id: string; data: IOfMediaUpdate }) =>
+        updateOfMedia(input.id, input.data),
+      ...options,
+    }),
+  };
 }

@@ -18,6 +18,7 @@ import {
 } from '@/atoms';
 import type { IOfPerson, IOfSeed } from '@/common/types';
 
+import { OfContent } from './OfContent';
 import { formatMoney } from './ofFormat';
 import { OfStarterPhotos } from './OfStarterPhotos';
 
@@ -91,7 +92,7 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
               {data.isEnabled ? 'Talks to fans' : 'Off'}
             </Badge>
             <Badge tone={data.loraId ? 'success' : 'warning'}>
-              {data.loraId ? 'LoRA' : 'no LoRA: no photos'}
+              {data.loraId ? 'LoRA' : 'no LoRA: photos only from sets'}
             </Badge>
             <Badge outline>{data.voiceId ? 'own voice' : 'default voice'}</Badge>
             <Badge outline>
@@ -260,6 +261,7 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
         </Stack>
 
         <OfStarterPhotos personId={data.id} hasSeed={hasSeed} />
+        <OfContent personId={data.id} />
       </Stack>
     </Card>
   );

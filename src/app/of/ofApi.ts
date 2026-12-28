@@ -4,15 +4,20 @@ import type {
   IOfChatDetails,
   IOfChatList,
   IOfChatPurchases,
+  IOfChatSetMedia,
   IOfChatsQuery,
   IOfImage,
   IOfLlmCall,
+  IOfMediaUpdate,
   IOfMemory,
   IOfMessage,
   IOfObservedBatch,
+  IOfPackUpdate,
   IOfPerson,
   IOfScene,
   IOfSeed,
+  IOfSet,
+  IOfSetUpdate,
   IOfTotals,
 } from '@/common/types';
 
@@ -210,3 +215,34 @@ export async function getOfChatPhotos(chatId: string) {
   if (!res.ok) throw await buildApiError(res, 'Unable to load the photos.');
   return (await res.json()) as IOfImage[];
 }
+
+export async function getOfChatSetMedia(chatId: string) {
+  const res = await apiFetch(`${BASE}/chats/${chatId}/set-media`);
+  if (!res.ok) throw await buildApiError(res, 'Unable to load the photos.');
+  return (await res.json()) as IOfChatSetMedia[];
+}
+
+// the content sets of a real model; every change answers with the whole set
+export async function getOfSets(personId: string) {
+  const res = await apiFetch(`${BASE}/persons/${personId}/sets`);
+  if (!res.ok) throw await buildApiError(res, 'Unable to load the sets.');
+  return (await res.json()) as IOfSet[];
+}
+
+async function putOfContent(path: string, data: object) {
+  const res = await apiFetch(`${BASE}/${path}`, {
+    method: 'PUT',
+    ...json(data),
+  });
+  if (!res.ok) throw await buildApiError(res, 'Unable to save.');
+  return (await res.json()) as IOfSet;
+}
+
+export const updateOfSet = (setId: string, data: IOfSetUpdate) =>
+  putOfContent(`sets/${setId}`, data);
+
+export const updateOfPack = (packId: string, data: IOfPackUpdate) =>
+  putOfContent(`packs/${packId}`, data);
+
+export const updateOfMedia = (mediaId: string, data: IOfMediaUpdate) =>
+  putOfContent(`media/${mediaId}`, data);

@@ -200,3 +200,67 @@ export interface IOfTotals {
   tipCents: number;
   totalCents: number;
 }
+
+/** A photo or a video of a pack of a content set. */
+export interface IOfMedia {
+  id: string;
+  type: 'photo' | 'video';
+  // the file it was imported from
+  source: string;
+  position: number;
+  url: string | null;
+  // a video: a still frame of it
+  posterUrl: string | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  // not sold with its pack: comes free after he has bought it
+  isGift: boolean;
+  description: string | null;
+}
+
+export interface IOfPack {
+  id: string;
+  // its number in the content plan: the order
+  number: number;
+  kind: 'warmup' | 'ppv';
+  title: string;
+  theme: string;
+  // 0 dressed, 1 teasing, 2 nude, 3 explicit
+  explicitness: number;
+  meaning: string;
+  captions: string[];
+  isEnabled: boolean;
+  media: IOfMedia[];
+}
+
+/** A content set of a real model: one scene, shot in one go. */
+export interface IOfSet {
+  id: string;
+  personId: string;
+  title: string;
+  story: string;
+  look: string;
+  place: string;
+  position: number;
+  isEnabled: boolean;
+  packs: IOfPack[];
+}
+
+export type IOfSetUpdate = Partial<
+  Pick<IOfSet, 'title' | 'story' | 'look' | 'place' | 'isEnabled'>
+>;
+export type IOfPackUpdate = Partial<
+  Pick<
+    IOfPack,
+    'title' | 'theme' | 'explicitness' | 'meaning' | 'captions' | 'isEnabled'
+  >
+>;
+export type IOfMediaUpdate = Partial<Pick<IOfMedia, 'isGift'>>;
+
+/** What of the content sets went with a message of a chat. */
+export interface IOfChatSetMedia {
+  messageId: string;
+  kind: 'warmup' | 'paid' | 'gift';
+  media: IOfMedia[];
+}

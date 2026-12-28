@@ -5,6 +5,7 @@ import {
   useOfCalls,
   useOfChat,
   useOfChatPhotos,
+  useOfChatSetMedia,
   useOfMessages,
 } from '@/app/of';
 import {
@@ -16,7 +17,12 @@ import {
   Stack,
   Typography,
 } from '@/atoms';
-import type { IOfImage, IOfLlmCall, IOfMessage } from '@/common/types';
+import type {
+  IOfImage,
+  IOfLlmCall,
+  IOfMedia,
+  IOfMessage,
+} from '@/common/types';
 import { AppShell } from '@/components/templates';
 
 import s from './Of.module.scss';
@@ -123,6 +129,76 @@ function PhotoBubble({
   );
 }
 
+/**
+ * A photo or a pack of a content set in the feed: what he got, what it cost
+ * him and whether he opened it.
+ */
+function SetBubble({
+  message,
+  media,
+}: {
+  message: IOfMessage;
+  media: IOfMedia[];
+}) {
+  const meta = (message.meta ?? {}) as {
+    step?: string;
+    priceCents?: number;
+    openedAt?: string;
+  };
+  const isPack = meta.step === 'ppv';
+
+  return (
+    <div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${Math.min(media.length || 1, 4)}, 110px)`,
+          gap: 4,
+        }}
+      >
+        {media.map((m) => {
+          const preview = m.type === 'video' ? m.posterUrl : m.url;
+
+          return preview ? (
+            <a key={m.id} href={m.url ?? preview} target="_blank" rel="noreferrer">
+              <img
+                src={preview}
+                alt={m.source}
+                title={m.type === 'video' ? `video · ${m.source}` : m.source}
+                loading="lazy"
+                style={{ width: 110, borderRadius: 8, display: 'block' }}
+              />
+            </a>
+          ) : null;
+        })}
+      </div>
+      <div className={s.chips}>
+        {isPack ? (
+          <>
+            <Badge tone="warning" className={s.chip}>
+              {meta.priceCents ? formatMoney(meta.priceCents) : 'paid'}
+            </Badge>
+            {meta.openedAt ? (
+              <Badge tone="success" className={s.chip}>
+                bought
+              </Badge>
+            ) : (
+              <Badge outline className={s.chip}>
+                locked
+              </Badge>
+            )}
+          </>
+        ) : (
+          <Badge outline className={s.chip}>
+            {meta.step === 'gift' ? 'gift' : 'free'}
+          </Badge>
+        )}
+      </div>
+      <div className={s.meta}>{message.text}</div>
+    </div>
+  );
+}
+
 /** Her message nobody asked for: why she wrote first. */
 function pingOf(message: IOfMessage) {
   const meta = message.meta as {
@@ -191,6 +267,11 @@ export function OfChatPage() {
   const messages = useOfMessages(chatId);
   const calls = useOfCalls(chatId);
   const photos = useOfChatPhotos(chatId);
+  const sets = useOfChatSetMedia(chatId);
+  const setMedia = useMemo(
+    () => new Map((sets.data ?? []).map((g) => [g.messageId, g.media])),
+    [sets.data],
+  );
   const photoById = useMemo(
     () => new Map((photos.data ?? []).map((p) => [p.id, p])),
     [photos.data],
@@ -273,7 +354,13 @@ export function OfChatPage() {
                   ) : null}
                   <div className={`${s.message} ${isHis ? s.his : s.her}`}>
                     <div className={s.bubble}>
-                      {message.kind === 'photo' ? (
+                      {message.kind === 'photo' &&
+                      (message.meta as { set?: string } | null)?.set ? (
+                        <SetBubble
+                          message={message}
+                          media={setMedia.get(message.id) ?? []}
+                        />
+                      ) : message.kind === 'photo' ? (
                         <PhotoBubble
                           message={message}
                           photo={photoById.get(
