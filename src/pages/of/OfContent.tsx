@@ -10,6 +10,7 @@ import {
   Skeleton,
   Stack,
   Switch,
+  Tabs,
   Textarea,
   Typography,
 } from '@/atoms';
@@ -31,8 +32,11 @@ export function OfContent({ personId }: { personId: string }) {
   const sets = useOfSets(personId);
   const content = useOfContent(personId);
   const [opened, setOpened] = useState<IOfMedia | null>(null);
+  const [tab, setTab] = useState<string | null>(null);
 
   const all = sets.data ?? [];
+  // the set of the open tab; the first one until a tab is chosen
+  const current = all.find((set) => set.id === tab) ?? all[0];
 
   return (
     <Stack gap="12px">
@@ -45,14 +49,24 @@ export function OfContent({ personId }: { personId: string }) {
           scripts/of-import-set.ts.
         </Typography>
       ) : null}
-      {all.map((set) => (
+      {all.length > 1 ? (
+        <Tabs
+          items={all.map((set) => ({
+            value: set.id,
+            label: `${set.title}${set.isEnabled ? '' : ' · off'}`,
+          }))}
+          value={current.id}
+          onChange={setTab}
+        />
+      ) : null}
+      {current ? (
         <SetCard
-          key={set.id}
-          set={set}
+          key={current.id}
+          set={current}
           content={content}
           onOpen={setOpened}
         />
-      ))}
+      ) : null}
 
       <Modal
         open={Boolean(opened)}

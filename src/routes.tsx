@@ -49,6 +49,7 @@ import {
   LorasPage,
   OfChatPage,
   OfChatsPage,
+  OfPersonPage,
   OfPersonsPage,
   OutfitCreatePage,
   OutfitsPage,
@@ -294,6 +295,7 @@ export function AppRoutes() {
               <Route path="/of/chats" element={<OfChatsPage />} />
               <Route path="/of/chats/:id" element={<OfChatPage />} />
               <Route path="/of/persons" element={<OfPersonsPage />} />
+              <Route path="/of/persons/:id" element={<OfPersonPage />} />
             </>
           ) : null}
           <Route path="/profile" element={<ProfilePage />} />

@@ -260,7 +260,11 @@ export function OfPersonForm({ data }: { data: IOfPerson }) {
           </Button>
         </Stack>
 
-        <OfStarterPhotos personId={data.id} hasSeed={hasSeed} />
+        {/* photos are made only of a person with a LoRA; a real model has
+            her content sets */}
+        {data.loraId ? (
+          <OfStarterPhotos personId={data.id} hasSeed={hasSeed} />
+        ) : null}
         <OfContent personId={data.id} />
       </Stack>
     </Card>

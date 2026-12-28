@@ -43,6 +43,7 @@ export { LogsPage } from './logs/LogsPage';
 export { LorasPage } from './loras/LorasPage';
 export { OfChatPage } from './of/OfChatPage';
 export { OfChatsPage } from './of/OfChatsPage';
+export { OfPersonPage } from './of/OfPersonPage';
 export { OfPersonsPage } from './of/OfPersonsPage';
 export { FirstPurchaseOfferPage } from './offers/FirstPurchaseOfferPage';
 export { PaymentsPage } from './payments/PaymentsPage';

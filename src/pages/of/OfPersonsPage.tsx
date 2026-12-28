@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { useCreateOfPerson, useOfPersons } from '@/app/of';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Container,
@@ -11,22 +13,33 @@ import {
   Input,
   Skeleton,
   Stack,
+  Table,
   Typography,
 } from '@/atoms';
 import { AppShell } from '@/components/templates';
 
 import s from './Of.module.scss';
-import { OfPersonForm } from './OfPersonForm';
+import { formatMoney } from './ofFormat';
 import { OfTotalsCard } from './OfTotalsCard';
+
+const COLUMNS = [
+  { key: 'name', label: 'Person' },
+  { key: 'kind', label: 'Kind' },
+  { key: 'status', label: 'Status' },
+  { key: 'seed', label: 'Seed' },
+  { key: 'price', label: 'Subscription' },
+];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The persons of the "of" vertical: the models whose page the bot is. A
  * person is made once from a character of the main bots — the name, the
- * looks, the LoRA and the voice — and lives on her own from then on.
+ * looks, the LoRA and the voice — and lives on her own from then on; a real
+ * model is made from her name and age. The list; a person opens on a click.
  */
 export function OfPersonsPage() {
+  const navigate = useNavigate();
   const persons = useOfPersons();
   const create = useCreateOfPerson();
   const [characterId, setCharacterId] = useState('');
@@ -67,28 +80,31 @@ export function OfPersonsPage() {
 
         {persons.isLoading ? <Skeleton height={240} /> : null}
 
-        {list.map((person) => (
-          <Stack key={person.id} gap="8px">
-            <Stack
-              direction="horizontal"
-              gap="12px"
-              style={{ alignItems: 'baseline', flexWrap: 'wrap' }}
-            >
-              <Typography variant="h3">
-                {person.name} {person.emoji ?? ''}, {person.age}
-              </Typography>
-              <Typography variant="caption" tone="muted">
-                {person.id}
-              </Typography>
-            </Stack>
-            {/* a new version from the server starts the form over: the
-                drafts are its initial state, not something to sync */}
-            <OfPersonForm
-              key={`${person.card}|${person.seededAt}|${person.isEnabled}|${person.subscriptionCents}`}
-              data={person}
-            />
-          </Stack>
-        ))}
+        {list.length ? (
+          <Table
+            columns={COLUMNS}
+            rows={list.map((person) => ({
+              name: (
+                <Typography variant="body">
+                  {person.name} {person.emoji ?? ''}, {person.age}
+                </Typography>
+              ),
+              kind: person.bio ? 'real model' : 'made from a character',
+              status: (
+                <Badge tone={person.isEnabled ? 'success' : undefined}>
+                  {person.isEnabled ? 'Talks to fans' : 'Off'}
+                </Badge>
+              ),
+              seed: person.seed ? 'yes' : 'no seed yet',
+              price: formatMoney(person.subscriptionCents),
+            }))}
+            scrollable
+            getRowProps={(_row, index) => ({
+              className: s.row,
+              onClick: () => navigate(`/of/persons/${list[index].id}`),
+            })}
+          />
+        ) : null}
 
         {!persons.isLoading && !persons.error && !list.length ? (
           <EmptyState
@@ -127,7 +143,12 @@ export function OfPersonsPage() {
                 onClick={() =>
                   create.mutate(
                     { characterId: id },
-                    { onSuccess: () => setCharacterId('') },
+                    {
+                      onSuccess: (row) => {
+                        setCharacterId('');
+                        navigate(`/of/persons/${row.id}`);
+                      },
+                    },
                   )
                 }
               >
@@ -172,9 +193,10 @@ export function OfPersonsPage() {
                   create.mutate(
                     { name: realName, age: realAge },
                     {
-                      onSuccess: () => {
+                      onSuccess: (row) => {
                         setName('');
                         setAge('');
+                        navigate(`/of/persons/${row.id}`);
                       },
                     },
                   )
