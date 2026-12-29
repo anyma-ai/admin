@@ -8,12 +8,14 @@ import {
   Container,
   Field,
   Input,
+  Select,
   Skeleton,
   Stack,
   Table,
   Tooltip,
   Typography,
 } from '@/atoms';
+import type { GfProduct, IGfAnalytics, IGfWebNumbers } from '@/common/types';
 import { AppShell } from '@/components/templates';
 
 import s from './Gf.module.scss';
@@ -22,6 +24,11 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 // a conversion to a payment is a few percent: a decimal matters
 const pct1 = (v: number) => `${Math.round(v * 1000) / 10}%`;
+
+const PRODUCT_OPTIONS = [
+  { label: 'Telegram bot', value: 'bot' },
+  { label: 'Web app', value: 'web' },
+];
 
 // what the conversions and ARPU are counted against
 const DENOMINATOR_TIP =
@@ -72,19 +79,241 @@ function Stat({
   );
 }
 
+/** The money of the bot: stars paid from her chat. */
+function BotMoney({ money }: { money: NonNullable<IGfAnalytics['money']> }) {
+  return (
+    <>
+      <Card padding="md">
+        <Stack gap="12px">
+          <Typography variant="h3">Money</Typography>
+          <Typography variant="caption" tone="muted">
+            Stars paid from her chat. Credits spent inside the mode
+            (photos, voices, gifts) are not counted here.
+          </Typography>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            <Stat
+              label="Revenue"
+              value={`⭐️${money.paid.stars}`}
+              hint={`${formatUsd(money.paid.usd)} · subs ⭐️${money.paid.subscriptionStars} · credits ⭐️${money.paid.airStars}${money.paid.otherStars ? ` · other ⭐️${money.paid.otherStars}` : ''}`}
+            />
+            <Stat
+              label="Transactions"
+              value={String(money.paid.transactions)}
+            />
+            <Stat
+              label="Customers"
+              value={String(money.paid.customers)}
+            />
+            <Stat
+              label="Conversion (users)"
+              value={pct1(money.paid.userConversion)}
+              hint={`${money.paid.customers} of ${money.paid.activeUsers}`}
+              tip={DENOMINATOR_TIP}
+            />
+            <Stat
+              label="Conversion (chats)"
+              value={pct1(money.paid.chatConversion)}
+              hint={`${money.paid.payingChats} of ${money.paid.activeChats}`}
+              tip={DENOMINATOR_TIP}
+            />
+            <Stat
+              label="ARPU"
+              value={`⭐️${money.paid.arpu}`}
+              tip={`Revenue per user who wrote in the mode in the period. ${DENOMINATOR_TIP}`}
+            />
+            <Stat
+              label="ARPC"
+              value={`⭐️${money.paid.arpc}`}
+              tip="Revenue per customer: a user who paid from the mode in the period."
+            />
+            <Stat
+              label="Transactions / customer"
+              value={String(money.paid.transactionsPerCustomer)}
+            />
+            <Stat
+              label="Repeat customers"
+              value={pct1(money.paid.repeatShare)}
+              hint={`${money.paid.repeatCustomers} of ${money.paid.customers}`}
+              tip="Customers of the period who have paid from the mode twice or more, counting their earlier payments."
+            />
+            <Stat
+              label="Messages to 1st payment"
+              value={String(money.firstPayment.median)}
+              hint={`median · avg ${money.firstPayment.average} · ${money.firstPayment.customers} first payments`}
+              tip="His messages in the mode before his first payment from it, for those whose first payment falls into the period."
+            />
+          </div>
+        </Stack>
+      </Card>
+
+      {money.paidByPaywall.length ? (
+        <Card padding="md">
+          <Stack gap="8px">
+            <Typography variant="h3">Money by paywall</Typography>
+            <Typography variant="caption" tone="muted">
+              Which paywall the purchase came from. "Not from a
+              paywall" — the /subscription command or the shop opened
+              by hand.
+            </Typography>
+            <Table
+              columns={[
+                { key: 'paywall', label: 'Paywall' },
+                { key: 'stars', label: 'Stars' },
+                { key: 'payers', label: 'Customers' },
+                { key: 'payments', label: 'Transactions' },
+              ]}
+              rows={money.paidByPaywall.map((w) => ({
+                id: w.paywall ?? 'none',
+                paywall: PAYWALL_LABEL[w.paywall ?? ''] ?? w.paywall ?? 'Not from a paywall',
+                stars: `⭐️${w.stars}`,
+                payers: w.payers,
+                payments: w.payments,
+              }))}
+            />
+          </Stack>
+        </Card>
+      ) : null}
+
+      {money.paidByCharacter.length ? (
+        <Card padding="md">
+          <Stack gap="8px">
+            <Typography variant="h3">Money by girl</Typography>
+            <Typography variant="caption" tone="muted">
+              These payments are not in the breakdowns by character and
+              scenario of the payments analytics.
+            </Typography>
+            <Table
+              columns={[
+                { key: 'name', label: 'Girl' },
+                { key: 'stars', label: 'Stars' },
+                { key: 'payers', label: 'Customers' },
+                { key: 'payments', label: 'Transactions' },
+              ]}
+              rows={money.paidByCharacter.map((c) => ({
+                id: c.characterId,
+                name: c.name,
+                stars: `⭐️${c.stars}`,
+                payers: c.payers,
+                payments: c.payments,
+              }))}
+            />
+          </Stack>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+// the offers in place of a photo, in plain words
+const OFFER_LABEL: Record<string, string> = {
+  limit: 'Photos of the day are over (subscribe)',
+  open: 'Open the covered photo first',
+  subscription: 'Covered photos wait: subscribe',
+  topup: 'Covered photos wait: buy credits',
+  gift: 'Covered photos wait: a gift',
+};
+
+/**
+ * What the web has in place of the money of the bot: credits spent inside
+ * the mode, the content rules, the offers, and who came from a scenario.
+ */
+function WebNumbers({ web }: { web: IGfWebNumbers }) {
+  const stopped = web.forbidden.byWord + web.forbidden.byDirector;
+
+  return (
+    <>
+      <Card padding="md">
+        <Stack gap="12px">
+          <Typography variant="h3">Inside the mode</Typography>
+          <Typography variant="caption" tone="muted">
+            Credits at today's prices. A payment for credits or a
+            subscription keeps no link to the mode on the web, so there is
+            no revenue here; the credits of his messages are not counted
+            either.
+          </Typography>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            <Stat
+              label="Wrote in the period"
+              value={String(web.activeUsers)}
+              hint={`${web.activeChats} chats · ${web.subscribed} subscribed now`}
+              tip="People who wrote in the mode in the period, whenever they came. Not the cohort above."
+            />
+            <Stat
+              label="Sexy photos opened"
+              value={String(web.photosOpened)}
+              hint={`${web.credits.photos} credits`}
+            />
+            <Stat
+              label="Voices"
+              value={String(web.voices)}
+              hint={`${web.credits.voices} credits`}
+            />
+            <Stat
+              label="Stories read into a chat"
+              value={String(web.stories.read)}
+              hint={`${web.stories.continued} came by the button under a scenario`}
+              tip="Finished scenarios of the web that became memories of a girlfriend chat."
+            />
+            <Stat
+              label="Messages stopped by the rules"
+              value={pct1(web.forbidden.share)}
+              hint={`${stopped} of ${web.forbidden.messages} · ${web.forbidden.byWord} by a stop word · ${web.forbidden.byDirector} by the director`}
+              tip="His messages the content rules of the web took out: she did not answer them. What exactly was stopped is seen in the chat."
+            />
+          </div>
+        </Stack>
+      </Card>
+
+      {web.offers.length ? (
+        <Card padding="md">
+          <Stack gap="8px">
+            <Typography variant="h3">Offers in place of a photo</Typography>
+            <Table
+              columns={[
+                { key: 'kind', label: 'Offer' },
+                { key: 'shown', label: 'Shown' },
+              ]}
+              rows={web.offers.map((o) => ({
+                id: o.kind,
+                kind: OFFER_LABEL[o.kind] ?? o.kind,
+                shown: o.shown,
+              }))}
+            />
+          </Stack>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * The numbers of the girlfriend mode (docs/gf-mode/work.md, "Как понять,
  * что режим работает"): no main number and no thresholds — watched and
- * tuned. Simulated chats are not counted.
+ * tuned. Simulated chats are not counted. The bot and the web app do not
+ * share users and are counted apart.
  */
 export function GfAnalyticsPage() {
   const [to, setTo] = useState(() => day(new Date()));
   const [from, setFrom] = useState(() =>
     day(new Date(Date.now() - 30 * 86_400_000)),
   );
+  const [product, setProduct] = useState<GfProduct>('bot');
   const { data, error, isLoading } = useGfAnalytics(
     new Date(from).toISOString(),
     new Date(new Date(to).getTime() + 86_400_000).toISOString(),
+    product,
   );
 
   return (
@@ -96,6 +325,14 @@ export function GfAnalyticsPage() {
             People whose first message to her falls into the period.
           </Typography>
           <Stack direction="horizontal" gap="12px">
+            <Field label="Where" labelFor="gf-product">
+              <Select
+                id="gf-product"
+                options={PRODUCT_OPTIONS}
+                value={product}
+                onChange={(value) => setProduct(value as GfProduct)}
+              />
+            </Field>
             <Field label="From" labelFor="gf-from">
               <Input
                 id="gf-from"
@@ -157,17 +394,21 @@ export function GfAnalyticsPage() {
                 value={pct(data.slower.share)}
                 hint={`${data.slower.left} of ${data.slower.chats} chats`}
               />
-              <Stat
-                label="Reached the free limit"
-                value={String(data.money.reachedLimit)}
-                hint={`${data.money.subscribed} subscribed now`}
-              />
-              <Stat
-                label="Sexy photos opened"
-                value={String(data.money.photosOpened)}
-              />
-              <Stat label="Voices" value={String(data.money.voices)} />
-              <Stat label="Gifts" value={String(data.money.gifts)} />
+              {data.money ? (
+                <>
+                  <Stat
+                    label="Reached the free limit"
+                    value={String(data.money.reachedLimit)}
+                    hint={`${data.money.subscribed} subscribed now`}
+                  />
+                  <Stat
+                    label="Sexy photos opened"
+                    value={String(data.money.photosOpened)}
+                  />
+                  <Stat label="Voices" value={String(data.money.voices)} />
+                  <Stat label="Gifts" value={String(data.money.gifts)} />
+                </>
+              ) : null}
               <Stat
                 label="Photos failed"
                 value={pct(data.photos.share)}
@@ -175,129 +416,8 @@ export function GfAnalyticsPage() {
               />
             </div>
 
-            <Card padding="md">
-              <Stack gap="12px">
-                <Typography variant="h3">Money</Typography>
-                <Typography variant="caption" tone="muted">
-                  Stars paid from her chat. Credits spent inside the mode
-                  (photos, voices, gifts) are not counted here.
-                </Typography>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                    gap: '12px',
-                  }}
-                >
-                  <Stat
-                    label="Revenue"
-                    value={`⭐️${data.money.paid.stars}`}
-                    hint={`${formatUsd(data.money.paid.usd)} · subs ⭐️${data.money.paid.subscriptionStars} · credits ⭐️${data.money.paid.airStars}${data.money.paid.otherStars ? ` · other ⭐️${data.money.paid.otherStars}` : ''}`}
-                  />
-                  <Stat
-                    label="Transactions"
-                    value={String(data.money.paid.transactions)}
-                  />
-                  <Stat
-                    label="Customers"
-                    value={String(data.money.paid.customers)}
-                  />
-                  <Stat
-                    label="Conversion (users)"
-                    value={pct1(data.money.paid.userConversion)}
-                    hint={`${data.money.paid.customers} of ${data.money.paid.activeUsers}`}
-                    tip={DENOMINATOR_TIP}
-                  />
-                  <Stat
-                    label="Conversion (chats)"
-                    value={pct1(data.money.paid.chatConversion)}
-                    hint={`${data.money.paid.payingChats} of ${data.money.paid.activeChats}`}
-                    tip={DENOMINATOR_TIP}
-                  />
-                  <Stat
-                    label="ARPU"
-                    value={`⭐️${data.money.paid.arpu}`}
-                    tip={`Revenue per user who wrote in the mode in the period. ${DENOMINATOR_TIP}`}
-                  />
-                  <Stat
-                    label="ARPC"
-                    value={`⭐️${data.money.paid.arpc}`}
-                    tip="Revenue per customer: a user who paid from the mode in the period."
-                  />
-                  <Stat
-                    label="Transactions / customer"
-                    value={String(data.money.paid.transactionsPerCustomer)}
-                  />
-                  <Stat
-                    label="Repeat customers"
-                    value={pct1(data.money.paid.repeatShare)}
-                    hint={`${data.money.paid.repeatCustomers} of ${data.money.paid.customers}`}
-                    tip="Customers of the period who have paid from the mode twice or more, counting their earlier payments."
-                  />
-                  <Stat
-                    label="Messages to 1st payment"
-                    value={String(data.money.firstPayment.median)}
-                    hint={`median · avg ${data.money.firstPayment.average} · ${data.money.firstPayment.customers} first payments`}
-                    tip="His messages in the mode before his first payment from it, for those whose first payment falls into the period."
-                  />
-                </div>
-              </Stack>
-            </Card>
-
-            {data.money.paidByPaywall.length ? (
-              <Card padding="md">
-                <Stack gap="8px">
-                  <Typography variant="h3">Money by paywall</Typography>
-                  <Typography variant="caption" tone="muted">
-                    Which paywall the purchase came from. "Not from a
-                    paywall" — the /subscription command or the shop opened
-                    by hand.
-                  </Typography>
-                  <Table
-                    columns={[
-                      { key: 'paywall', label: 'Paywall' },
-                      { key: 'stars', label: 'Stars' },
-                      { key: 'payers', label: 'Customers' },
-                      { key: 'payments', label: 'Transactions' },
-                    ]}
-                    rows={data.money.paidByPaywall.map((w) => ({
-                      id: w.paywall ?? 'none',
-                      paywall: PAYWALL_LABEL[w.paywall ?? ''] ?? w.paywall ?? 'Not from a paywall',
-                      stars: `⭐️${w.stars}`,
-                      payers: w.payers,
-                      payments: w.payments,
-                    }))}
-                  />
-                </Stack>
-              </Card>
-            ) : null}
-
-            {data.money.paidByCharacter.length ? (
-              <Card padding="md">
-                <Stack gap="8px">
-                  <Typography variant="h3">Money by girl</Typography>
-                  <Typography variant="caption" tone="muted">
-                    These payments are not in the breakdowns by character and
-                    scenario of the payments analytics.
-                  </Typography>
-                  <Table
-                    columns={[
-                      { key: 'name', label: 'Girl' },
-                      { key: 'stars', label: 'Stars' },
-                      { key: 'payers', label: 'Customers' },
-                      { key: 'payments', label: 'Transactions' },
-                    ]}
-                    rows={data.money.paidByCharacter.map((c) => ({
-                      id: c.characterId,
-                      name: c.name,
-                      stars: `⭐️${c.stars}`,
-                      payers: c.payers,
-                      payments: c.payments,
-                    }))}
-                  />
-                </Stack>
-              </Card>
-            ) : null}
+            {data.money ? <BotMoney money={data.money} /> : null}
+            {data.web ? <WebNumbers web={data.web} /> : null}
 
             <Card padding="md">
               <Stack gap="8px">

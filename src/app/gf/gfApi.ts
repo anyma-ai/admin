@@ -1,6 +1,7 @@
 import { apiFetch } from '@/app/api';
 import { buildApiError } from '@/app/api/apiErrors';
 import type {
+  GfProduct,
   IGfAnalytics,
   IGfCharacter,
   IGfChatDetails,
@@ -113,6 +114,7 @@ export async function getGfChats(params: IGfChatsQuery) {
     query.set('isSimulation', String(params.isSimulation));
   }
   if (params.status) query.set('status', params.status);
+  if (params.isWeb !== undefined) query.set('isWeb', String(params.isWeb));
 
   const res = await apiFetch(`${BASE}/chats?${query.toString()}`);
   if (!res.ok) throw await buildApiError(res, 'Unable to load the chats.');
@@ -233,8 +235,12 @@ export async function getGfChatPhotos(chatId: string) {
   return (await res.json()) as IGfImage[];
 }
 
-export async function getGfAnalytics(from: string, to: string) {
-  const query = new URLSearchParams({ from, to });
+export async function getGfAnalytics(
+  from: string,
+  to: string,
+  product: GfProduct = 'bot',
+) {
+  const query = new URLSearchParams({ from, to, product });
   const res = await apiFetch(`${BASE}/analytics?${query.toString()}`);
   if (!res.ok) throw await buildApiError(res, 'Unable to load the numbers.');
   return (await res.json()) as IGfAnalytics;

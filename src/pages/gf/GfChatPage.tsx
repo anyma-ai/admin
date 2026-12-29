@@ -124,6 +124,41 @@ function pingOf(message: IGfMessage) {
   return ping ? ` · wrote first: ${ping.reason} #${ping.nth}` : '';
 }
 
+/**
+ * His message the rules of the web took out of the dialogue (a stop word, or
+ * the director): the models read the line that stands in its place, and here
+ * are his own words — to see what the rules stop.
+ */
+function forbiddenOf(message: IGfMessage) {
+  const meta = message.meta as { forbidden?: boolean; withdrawn?: string } | null;
+
+  return meta?.forbidden ? (meta.withdrawn ?? '') : null;
+}
+
+function Forbidden({ message }: { message: IGfMessage }) {
+  return (
+    <div>
+      {forbiddenOf(message)}
+      <div className={s.chips}>
+        <Badge tone="warning" className={s.chip}>
+          forbidden by the rules
+        </Badge>
+        <Badge outline className={s.chip}>
+          {message.director ? 'the director' : 'a stop word'}
+        </Badge>
+      </div>
+      <div className={s.meta}>in the dialogue: {message.text}</div>
+    </div>
+  );
+}
+
+/** Under her message: what the interface offered him in place of a photo. */
+function offerOf(message: IGfMessage) {
+  const offer = (message.meta as { photoOffer?: string } | null)?.photoOffer;
+
+  return offer ? ` · offer instead of a photo: ${offer}` : '';
+}
+
 function show(value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'object') {
@@ -217,6 +252,7 @@ export function GfChatPage() {
                 {data.isSimulation ? (
                   <Badge tone="accent">simulation</Badge>
                 ) : null}
+                {data.isWeb ? <Badge outline>web</Badge> : null}
               </>
             ) : null}
           </Stack>
@@ -224,7 +260,7 @@ export function GfChatPage() {
             <Typography variant="body" tone="muted">
               {data.isSimulation
                 ? 'Simulated user'
-                : `User ${data.user.username ?? data.user.id}`}
+                : `${data.isWeb ? 'Web user' : 'User'} ${data.user.username ?? data.user.id}`}
               {' · '}started {formatDateTime(data.createdAt)}
               {' · '}
               {data.userMessages} of his messages, {data.messages} in all
@@ -273,6 +309,8 @@ export function GfChatPage() {
                             ),
                           )}
                         />
+                      ) : forbiddenOf(message) ? (
+                        <Forbidden message={message} />
                       ) : (
                         message.text
                       )}
@@ -282,6 +320,7 @@ export function GfChatPage() {
                       {message.kind !== 'text' ? ` · ${message.kind}` : ''}
                       {message.inFrame ? ' · in a game' : ''}
                       {pingOf(message)}
+                      {offerOf(message)}
                     </span>
                   </div>
                   {/* under his message: the director and her answer; under

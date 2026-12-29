@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { notifyError, notifySuccess } from '@/app/toast';
-import type { IGfCharacter, IGfChatsQuery, IGfSeed } from '@/common/types';
+import type {
+  GfProduct,
+  IGfCharacter,
+  IGfChatsQuery,
+  IGfSeed,
+} from '@/common/types';
 
 import {
   generateGfSeed,
@@ -356,10 +361,14 @@ export function useGfChatPhotos(chatId: string | null) {
   });
 }
 
-export function useGfAnalytics(from: string, to: string) {
+export function useGfAnalytics(
+  from: string,
+  to: string,
+  product: GfProduct = 'bot',
+) {
   return useQuery({
-    queryKey: ['gf', 'analytics', from, to] as const,
-    queryFn: () => getGfAnalytics(from, to),
+    queryKey: ['gf', 'analytics', product, from, to] as const,
+    queryFn: () => getGfAnalytics(from, to, product),
     placeholderData: (previous) => previous,
   });
 }

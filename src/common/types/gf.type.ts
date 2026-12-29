@@ -48,7 +48,11 @@ export type GfChatStatus = 'active' | 'paused';
 
 export interface IGfChat {
   id: string;
+  // the user of the bot; for a chat of the web — the user of the web, with
+  // the email as the name
   user: { id: string; username: string | null };
+  // a chat of the web app, not of the bot
+  isWeb: boolean;
   character: { id: string; name: string };
   status: GfChatStatus;
   // made by the simulated user
@@ -169,6 +173,8 @@ export interface IGfChatsQuery {
   // undefined — both
   isSimulation?: boolean;
   status?: GfChatStatus;
+  // undefined — both; true — the web app, false — the bot
+  isWeb?: boolean;
 }
 
 export interface IGfChatList {
@@ -179,16 +185,49 @@ export interface IGfChatList {
 }
 
 /** The numbers of the mode for a period. */
+export type GfProduct = 'bot' | 'web';
+
+/**
+ * What the web has in place of the money of the bot: what was spent inside
+ * the mode (a payment for credits keeps no link to it), and how often the
+ * content rules — only the web has them — stop a message.
+ */
+export interface IGfWebNumbers {
+  activeUsers: number;
+  activeChats: number;
+  // of those people, with a subscription now
+  subscribed: number;
+  photosOpened: number;
+  voices: number;
+  // at today's prices
+  credits: { photos: number; voices: number };
+  // his messages the rules took out; share — of all his messages
+  forbidden: {
+    messages: number;
+    byWord: number;
+    byDirector: number;
+    share: number;
+  };
+  offers: { kind: string; shown: number }[];
+  // finished scenarios of the web read into a chat; of them, by the button
+  stories: { read: number; continued: number };
+}
+
 export interface IGfAnalytics {
   from: string;
   to: string;
+  // whose chats were counted
+  product: GfProduct;
   users: number;
   returns: { day: number; eligible: number; returned: number; share: number }[];
   messagesPerActiveDay: number;
   activeDaysFirst14: number;
   pings: { reason: string; sent: number; answered: number; share: number }[];
   slower: { chats: number; left: number; share: number };
-  money: {
+  // the numbers only the web has; null for the bot
+  web: IGfWebNumbers | null;
+  // the money of the bot; null for the web
+  money: null | {
     reachedLimit: number;
     subscribed: number;
     photosOpened: number;
@@ -240,6 +279,9 @@ export interface IGfAnalytics {
 
 /** What he has bought in a chat; the air is counted at today's prices. */
 export interface IGfChatPurchases {
+  // what the amounts are in: air in the bot, credits on the web (the fields
+  // are called "air" in both)
+  currency: 'air' | 'credits';
   subscription: { active: boolean; until: string | null };
   gifts: { count: number; air: number; names: string[] };
   voices: { count: number; air: number };

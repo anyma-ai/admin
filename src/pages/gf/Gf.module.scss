@@ -15,7 +15,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  max-width: 520px;
+  // three filters in a row
+  max-width: 780px;
 }
 
 .filters > * {

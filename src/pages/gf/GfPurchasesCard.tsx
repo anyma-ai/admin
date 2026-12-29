@@ -6,12 +6,16 @@ import { formatDateTime } from './gfFormat';
 
 /**
  * What he has bought in this chat: the subscription (of the user, not of the
- * chat), gifts, voice messages and photos opened for air.
+ * chat), gifts, voice messages and photos opened for air. In a chat of the
+ * web the same is paid with credits, and there are no gifts.
  */
 export function GfPurchasesCard({ chatId }: { chatId: string | null }) {
   const purchases = useGfChatPurchases(chatId);
   const data = purchases.data;
   const air = data ? data.gifts.air + data.voices.air + data.photos.air : 0;
+  // air in the bot, credits on the web
+  const unit = data?.currency ?? 'air';
+  const isWeb = unit === 'credits';
 
   return (
     <Card padding="md">
@@ -22,7 +26,11 @@ export function GfPurchasesCard({ chatId }: { chatId: string | null }) {
           style={{ alignItems: 'center', justifyContent: 'space-between' }}
         >
           <Typography variant="h3">Purchases</Typography>
-          {data ? <Badge>{air} air</Badge> : null}
+          {data ? (
+            <Badge>
+              {air} {unit}
+            </Badge>
+          ) : null}
         </Stack>
 
         {purchases.isLoading ? <Skeleton height={80} /> : null}
@@ -45,22 +53,25 @@ export function GfPurchasesCard({ chatId }: { chatId: string | null }) {
                 </Badge>
               )}
             </Row>
-            <Row label="Gifts">
-              {data.gifts.count} · {data.gifts.air} air
-              {data.gifts.names.length
-                ? ` · ${data.gifts.names.join(', ')}`
-                : ''}
-            </Row>
+            {isWeb ? null : (
+              <Row label="Gifts">
+                {data.gifts.count} · {data.gifts.air} {unit}
+                {data.gifts.names.length
+                  ? ` · ${data.gifts.names.join(', ')}`
+                  : ''}
+              </Row>
+            )}
             <Row label="Voices">
-              {data.voices.count} · {data.voices.air} air
+              {data.voices.count} · {data.voices.air} {unit}
             </Row>
             <Row label="Photos">
               {data.photos.bought} bought of {data.photos.paid} paid ·{' '}
-              {data.photos.air} air
+              {data.photos.air} {unit}
             </Row>
             <Typography variant="caption" tone="muted">
-              Air at today's prices. The subscription is the user's, not
-              this chat's.
+              {isWeb
+                ? "Credits at today's prices; the credits of his messages are not counted here. The subscription is the user's, not this chat's."
+                : "Air at today's prices. The subscription is the user's, not this chat's."}
             </Typography>
           </Stack>
         ) : null}

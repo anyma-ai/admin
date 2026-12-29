@@ -28,6 +28,12 @@ const KIND_OPTIONS = [
   { label: 'Simulated', value: 'sim' },
 ];
 
+const WHERE_OPTIONS = [
+  { label: 'Bot and web', value: 'all' },
+  { label: 'Telegram bot', value: 'bot' },
+  { label: 'Web app', value: 'web' },
+];
+
 const STATUS_OPTIONS = [
   { label: 'Any status', value: 'all' },
   { label: 'Active', value: 'active' },
@@ -48,12 +54,14 @@ export function GfChatsPage() {
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState('all');
   const [status, setStatus] = useState('all');
+  const [where, setWhere] = useState('all');
 
   const { data, isLoading, error } = useGfChats({
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     isSimulation: kind === 'all' ? undefined : kind === 'sim',
     status: status === 'all' ? undefined : (status as GfChatStatus),
+    isWeb: where === 'all' ? undefined : where === 'web',
   });
 
   const chats = useMemo(() => data?.data ?? [], [data]);
@@ -85,6 +93,7 @@ export function GfChatsPage() {
               {chat.status}
             </Badge>{' '}
             {chat.isSimulation ? <Badge tone="accent">simulation</Badge> : null}
+            {chat.isWeb ? <Badge outline>web</Badge> : null}
           </>
         ),
       })),
@@ -112,6 +121,17 @@ export function GfChatsPage() {
               value={kind}
               onChange={(value) => {
                 setKind(value);
+                setPage(1);
+              }}
+            />
+          </Field>
+          <Field label="Where" labelFor="gf-where">
+            <Select
+              id="gf-where"
+              options={WHERE_OPTIONS}
+              value={where}
+              onChange={(value) => {
+                setWhere(value);
                 setPage(1);
               }}
             />
@@ -163,7 +183,7 @@ export function GfChatsPage() {
         ) : error ? null : (
           <EmptyState
             title="No chats yet"
-            description="They appear when somebody starts one: /girlfriend in the bot, or her card in the mini app."
+            description="They appear when somebody starts one: /girlfriend in the bot, her card in the mini app, or her page in the web app."
           />
         )}
       </Container>
